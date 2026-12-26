@@ -59,6 +59,10 @@ const userService = {
 	},
 
 
+	async updatePasswordHash(c, userId, password, salt) {
+		await orm(c).update(user).set({ password, salt }).where(eq(user.userId, userId)).run();
+	},
+
 	async resetPassword(c, params, userId) {
 
 		const { password } = params;

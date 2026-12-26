@@ -528,6 +528,10 @@ const emailService = {
 				throw new BizError(t('notExistEmailReply'));
 			}
 
+			if (c.env.admin !== userRow.email && emailRow.userId !== userId) {
+				throw new BizError(t('notExistEmailReply'), 403);
+			}
+
 		}
 
 		const sendParams = {

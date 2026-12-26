@@ -4,7 +4,7 @@ compatibility_date = "2025-06-04"
 keep_vars = true
 
 [observability]
-enabled = true
+enabled = false
 
 #[[d1_databases]]
 #binding = "db"			# D1 binding name; do not change
@@ -25,8 +25,8 @@ enabled = true
 [[send_email]]
 name = "forward"		# Forward in-app mail to other verified addresses; not limited to one address
 
-[ai]
-binding = "ai"
+#[ai]
+#binding = "ai"
 
 [assets]
 binding = "assets"		# Assets binding name; do not change

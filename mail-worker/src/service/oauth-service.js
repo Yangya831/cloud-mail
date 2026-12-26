@@ -14,7 +14,16 @@ const oauthService = {
 
 		const { email, oauthUserId, code } = params;
 
+		const setting = await settingService.query(c);
+		const anyOauthEnabled = setting.linuxdoSwitch === 0 || setting.githubSwitch === 0 || setting.googleSwitch === 0;
+		if (!anyOauthEnabled) {
+			throw new BizError(t('unauthorized'), 403);
+		}
+
 		const oauthRow = await this.getById(c, oauthUserId);
+		if (!oauthRow) {
+			throw new BizError(t('notExistUser'), 404);
+		}
 
 		let userRow = await userService.selectByIdIncludeDel(c, oauthRow.userId);
 

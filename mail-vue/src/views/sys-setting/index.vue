@@ -1090,7 +1090,8 @@ const tgMsgTextOption = [{label: t('show'), value: 'show'}, {label: t('hide'), v
 const tgMsgLabelWidth = computed(() => locale.value === 'en' ? '120px' : '100px');
 
 getSettings()
-getUpdate()
+// 安全加固：禁用打开设置页时自动请求 api.github.com 检查更新
+// getUpdate()
 
 function maskSiteKey(value) {
   return value ? `${String(value).slice(0, 6)}******` : ''

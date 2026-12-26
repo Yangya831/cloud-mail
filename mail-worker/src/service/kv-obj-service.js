@@ -1,9 +1,14 @@
 import { publicFileHeaders } from '../utils/att-headers';
+import { isSafePublicObjectKey, normalizeObjectKey } from '../utils/security-utils';
 
 const kvObjService = {
 
 	async putObj(c, key, content, metadata) {
-		await c.env.kv.put(key, content, { metadata: metadata });
+		const safeKey = normalizeObjectKey(key);
+		if (!safeKey || !isSafePublicObjectKey(safeKey)) {
+			throw new Error('Invalid object key');
+		}
+		await c.env.kv.put(safeKey, content, { metadata: metadata });
 	},
 
 	async deleteObj(c, keys) {
@@ -12,15 +17,23 @@ const kvObjService = {
 			keys = [keys];
 		}
 
-		if (keys.length === 0) {
+		const safeKeys = keys
+			.map(k => normalizeObjectKey(k))
+			.filter(k => k && isSafePublicObjectKey(k));
+
+		if (safeKeys.length === 0) {
 			return;
 		}
 
-		await Promise.all(keys.map( key => c.env.kv.delete(key)));
+		await Promise.all(safeKeys.map( key => c.env.kv.delete(key)));
 	},
 
 	async getObj(c, key) {
-		const obj = await c.env.kv.getWithMetadata(key, { type: "arrayBuffer"});
+		const safeKey = normalizeObjectKey(key);
+		if (!safeKey || !isSafePublicObjectKey(safeKey)) {
+			return null;
+		}
+		const obj = await c.env.kv.getWithMetadata(safeKey, { type: "arrayBuffer"});
 		if (!obj.value) {
 			return null;
 		}

@@ -28,9 +28,6 @@ export const useEmailStore = defineStore('email', {
             endDate: '',
         },
     }),
-    persist: {
-        pick: ['contentData'],
-    },
     actions: {
         mailboxSearch(key) {
             const searches = this.mailboxSearches

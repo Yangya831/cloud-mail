@@ -3,6 +3,7 @@ import { and, eq, or, sql } from 'drizzle-orm';
 import orm from '../entity/orm';
 import email from '../entity/email';
 import settingService from './setting-service';
+import { hasAllEmailPerm } from '../security/hardening';
 
 // 可能带远程图地址的属性；data-* 覆盖懒加载写法。
 const ATTRS = ['src', 'poster', 'background', 'data-src', 'data-original', 'data-lazy-src'];
@@ -44,8 +45,9 @@ const proxyService = {
 		return this.applyRestore(html);
 	},
 
-	// Worker 入口 /proxy：邮件正文包含目标 URL 时，代拉图片。
-	async fetchImage(c, params) {
+	// Worker 入口 /proxy：校验登录态与邮件归属，确认邮件正文包含目标 URL 后再代拉图片。
+	async fetchImage(c, params, authUser) {
+		if (!authUser?.userId) return new Response(null, { status: 401 });
 		const rawUrl = params.get('url');
 		const emailId = params.get('emailId');
 		if (!rawUrl || !/^[1-9]\d{0,12}$/.test(emailId || '')) return new Response(null, { status: 403 });
@@ -53,11 +55,16 @@ const proxyService = {
 			const target = this.proxyTarget(rawUrl);
 			if (!target) return new Response(null, { status: 400 });
 			const sourceForms = [rawUrl, rawUrl.replace(/&/g, '&amp;'), rawUrl.replace(/^https:/i, '')];
+			const canViewAll = await hasAllEmailPerm(c.env, authUser);
+			const conditions = [
+				eq(email.emailId, Number(emailId)),
+				or(...sourceForms.map(source => sql`instr(${email.content}, ${source}) > 0`))
+			];
+			if (!canViewAll) {
+				conditions.push(eq(email.userId, authUser.userId));
+			}
 			const match = await orm(c).select({ emailId: email.emailId }).from(email)
-				.where(and(
-					eq(email.emailId, Number(emailId)),
-					or(...sourceForms.map(source => sql`instr(${email.content}, ${source}) > 0`))
-				))
+				.where(and(...conditions))
 				.limit(1)
 				.get();
 			if (!match) return new Response(null, { status: 403 });
@@ -127,7 +134,7 @@ const proxyService = {
 						'X-Content-Type-Options': 'nosniff',
 						'Content-Security-Policy': "sandbox; default-src 'none'",
 						'Referrer-Policy': 'no-referrer',
-						'Cache-Control': 'public, max-age=3600'
+						'Cache-Control': 'private, max-age=3600'
 					})
 				});
 			}
@@ -137,7 +144,7 @@ const proxyService = {
 				'X-Content-Type-Options': 'nosniff',
 				'Content-Security-Policy': "sandbox; default-src 'none'",
 				'Referrer-Policy': 'no-referrer',
-				'Cache-Control': 'public, max-age=3600'
+				'Cache-Control': 'private, max-age=3600'
 			});
 
 			const disposition = res.headers.get('Content-Disposition');

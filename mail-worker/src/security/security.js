@@ -8,16 +8,14 @@ import permService from '../service/perm-service';
 import settingService from '../service/setting-service';
 import { t } from '../i18n/i18n'
 import app from '../hono/hono';
+import { extractTokenFromRequest, timingSafeEqual } from '../utils/security-utils';
 
 const exclude = [
 	'/login',
 	'/register',
-	'/oss',
 	'/setting/websiteConfig',
 	'/webhooks',
-	'/public/genToken',
 	'/telegram',
-	'/test',
 	'/oauth'
 ];
 
@@ -107,17 +105,22 @@ app.use('*', async (c, next) => {
 	}
 
 	if (path.startsWith('/public')) {
-
+		if (String(c.env.enable_public_api) !== 'true') {
+			throw new BizError(t('unauthorized'), 403);
+		}
+		if (path === '/public/genToken') {
+			return await next();
+		}
 		const userPublicToken = await c.env.kv.get(KvConst.PUBLIC_KEY);
 		const publicToken = c.req.header(constant.TOKEN_HEADER);
-		if (publicToken !== userPublicToken) {
+		if (!userPublicToken || !publicToken || !timingSafeEqual(publicToken, userPublicToken)) {
 			throw new BizError(t('publicTokenFail'), 401);
 		}
 		return await next();
 	}
 
 
-	const jwt = c.req.header(constant.TOKEN_HEADER);
+	const jwt = extractTokenFromRequest(c.req.raw);
 
 	const result = await jwtUtils.verifyToken(c, jwt);
 

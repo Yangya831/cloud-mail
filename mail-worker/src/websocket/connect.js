@@ -1,6 +1,6 @@
 import { canWatchAllEmail, getWsUser, hasValidWsOrigin } from './auth';
 import { ALL_EMAIL_HUB } from './notify';
-import constant from '../const/constant';
+import { extractTokenFromRequest } from '../utils/security-utils';
 
 // 鉴权失败用 WebSocket 关闭码 4401，前端可据此停止重连（浏览器读不到握手阶段的 HTTP 401）。
 const CLOSE_UNAUTHORIZED = 4401;
@@ -18,7 +18,7 @@ export async function handleWsUpgrade(request, env) {
 	}
 
 	const url = new URL(request.url);
-	const token = url.searchParams.get('token') || request.headers.get(constant.TOKEN_HEADER);
+	const token = url.searchParams.get('token') || extractTokenFromRequest(request);
 	const user = await getWsUser(env, token);
 	const scope = url.searchParams.get('scope') || 'inbox';
 

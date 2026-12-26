@@ -1,5 +1,5 @@
 import JwtUtils from '../utils/jwt-utils';
-import constant from '../const/constant';
+import { extractTokenFromRequest } from '../utils/security-utils';
 
 const userContext = {
 	getUserId(c) {
@@ -11,8 +11,8 @@ const userContext = {
 	},
 
 	async getToken(c) {
-		const jwt = c.req.header(constant.TOKEN_HEADER);
-		const result = await JwtUtils.verifyToken(c,jwt);
+		const jwt = extractTokenFromRequest(c.req.raw);
+		const result = await JwtUtils.verifyToken(c, jwt);
 		return result?.token;
 	},
 };

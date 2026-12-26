@@ -255,6 +255,14 @@ const loginService = {
 			throw new BizError(t('IncorrectPwd'));
 		}
 
+		// 旧版单次 SHA-256 密码登录成功后自动平滑升级为 PBKDF2-SHA256
+		if (!noVerifyPwd && !cryptoUtils.isPbkdf2Hash(userRow.password)) {
+			const { salt, hash } = await cryptoUtils.hashPassword(password);
+			await userService.updatePasswordHash(c, userRow.userId, hash, salt);
+			userRow.password = hash;
+			userRow.salt = salt;
+		}
+
 		const uuid = uuidv4();
 		const jwt = await JwtUtils.generateToken(c,{ userId: userRow.userId, token: uuid, gen: constant.AUTH_GEN });
 
